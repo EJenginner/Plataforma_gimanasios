@@ -1,0 +1,283 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Tipos de membresía | GymManager</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="dashboard-body">
+
+    <div class="d-flex flex-column flex-md-row">
+
+        <aside class="sidebar">
+            <div class="sidebar-brand">GymManager</div>
+
+            <nav>
+                <a href="index.html">Panel principal</a>
+                <a href="clientes.html">Clientes</a>
+                <a href="tipos-membresia.html" class="active">Tipos de membresía</a>
+                <a href="membresias.html">Membresías</a>
+                <a href="accesos.html">Control de accesos</a>
+                <a href="empleados.html">Empleados</a>
+                <a href="#" class="module-link">Inventario</a>
+                <a href="#" class="module-link">Reportes</a>
+                <a href="#" class="module-link">Configuración</a>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+
+            <header class="topbar">
+                <div>
+                    <h2 class="fw-bold mb-1">Tipos de membresía</h2>
+                    <p class="text-secondary mb-0">
+                        Configura las modalidades, duración y precios
+                        de las membresías del gimnasio.
+                    </p>
+                </div>
+
+                <button class="btn btn-primary"
+                        data-bs-toggle="modal"
+                        data-bs-target="#tipoModal"
+                        id="btnNuevoTipo">
+                    + Nuevo tipo
+                </button>
+            </header>
+
+            <section class="dashboard-section">
+
+                <div class="row g-3 align-items-center mb-4">
+
+                    <div class="col-md-7">
+                        <input
+                            type="search"
+                            id="busqueda"
+                            class="form-control"
+                            placeholder="Buscar por nombre o alcance..."
+                        >
+                    </div>
+
+                    <div class="col-md-5 text-md-end">
+                        <span id="totalTipos" class="text-secondary">
+                            Cargando tipos de membresía...
+                        </span>
+                    </div>
+
+                </div>
+
+                <div id="mensajeTipos"></div>
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>ID</th>
+                                <th>Nombre</th>
+                                <th>Duración</th>
+                                <th>Precio</th>
+                                <th>Alcance</th>
+                                <th>Estado</th>
+                                <th>Acciones</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tablaTipos">
+                            <tr>
+                                <td colspan="7" class="text-center">
+                                    Cargando información...
+                                </td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <!-- MODAL DE TIPO DE MEMBRESÍA -->
+
+    <div class="modal fade" id="tipoModal" tabindex="-1"
+         aria-labelledby="tituloModal" aria-hidden="true">
+
+        <div class="modal-dialog modal-dialog-centered">
+
+            <div class="modal-content">
+
+                <div class="modal-header">
+
+                    <h5 class="modal-title" id="tituloModal">
+                        Registrar tipo de membresía
+                    </h5>
+
+                    <button type="button" class="btn-close"
+                            data-bs-dismiss="modal"
+                            aria-label="Cerrar"></button>
+
+                </div>
+
+                <div class="modal-body">
+
+                    <form id="tipoForm">
+
+                        <input type="hidden" id="idTipo">
+
+                        <div class="mb-3">
+                            <label class="form-label" for="nombre">
+                                Nombre
+                            </label>
+
+                            <input type="text"
+                                   class="form-control"
+                                   id="nombre"
+                                   maxlength="100"
+                                   required>
+                        </div>
+
+                        <div class="row">
+
+                            <div class="col-6 mb-3">
+
+                                <label class="form-label" for="duracionValor">
+                                    Duración
+                                </label>
+
+                                <input type="number"
+                                       class="form-control"
+                                       id="duracionValor"
+                                       min="1"
+                                       step="1"
+                                       required>
+
+                            </div>
+
+                            <div class="col-6 mb-3">
+
+                                <label class="form-label" for="unidadDuracion">
+                                    Unidad
+                                </label>
+
+                                <select class="form-select"
+                                        id="unidadDuracion"
+                                        required>
+
+                                    <option value="DIA">Días</option>
+                                    <option value="MES" selected>Meses</option>
+                                    <option value="ANIO">Años</option>
+
+                                </select>
+
+                            </div>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label" for="precio">
+                                Precio
+                            </label>
+
+                            <div class="input-group">
+                                <span class="input-group-text">$</span>
+
+                                <input type="number"
+                                       class="form-control"
+                                       id="precio"
+                                       min="0"
+                                       step="0.01"
+                                       required>
+                            </div>
+
+                        </div>
+
+                        <div class="mb-3">
+
+                            <label class="form-label" for="alcance">
+                                Alcance de la membresía
+                            </label>
+
+                            <select class="form-select"
+                                    id="alcance"
+                                    required>
+
+                                <option value="GENERAL">
+                                    Toda la organización
+                                </option>
+
+                                <option value="SUCURSAL">
+                                    Una sucursal específica
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="mb-3 d-none" id="grupoSucursal">
+
+                            <label class="form-label" for="idSucursal">
+                                Seleccionar sucursal
+                            </label>
+
+                            <select class="form-select"
+                                    id="idSucursal">
+
+                                <option value="">
+                                    Selecciona una sucursal
+                                </option>
+
+                            </select>
+
+                            <div class="form-text">
+                                Esta membresía solamente podrá utilizarse
+                                en la sucursal seleccionada.
+                            </div>
+
+                        </div>
+
+                        <div id="mensajeFormulario"></div>
+
+                        <div class="d-flex justify-content-end gap-2">
+
+                            <button type="button"
+                                    class="btn btn-secondary"
+                                    data-bs-dismiss="modal">
+                                Cancelar
+                            </button>
+
+                            <button type="submit"
+                                    class="btn btn-primary"
+                                    id="btnGuardar">
+                                Guardar tipo
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="js/tipos-membresia.js"></script>
+
+</body>
+</html>

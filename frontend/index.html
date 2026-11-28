@@ -1,0 +1,464 @@
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Panel administrativo | GymManager</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+          rel="stylesheet">
+
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+
+<body class="dashboard-body">
+
+    <div class="d-flex flex-column flex-md-row">
+
+        <!-- MENU LATERAL -->
+        <aside class="sidebar">
+
+            <div class="sidebar-brand">
+                GymManager
+            </div>
+
+            <nav>
+                <a href="index.html" class="active">Panel principal</a>
+                <a href="clientes.html">Clientes</a>
+                <a href="tipos-membresia.html">Tipos de membresía</a>
+                <a href="membresias.html">Membresías</a>
+                <a href="accesos.html">Control de accesos</a>
+                <a href="empleados.html">Empleados</a>
+                <a href="#" class="module-link">Inventario</a>
+                <a href="#" class="module-link">Reportes</a>
+                <a href="#" class="module-link">Configuración</a>
+            </nav>
+
+        </aside>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <main class="main-content">
+
+            <header class="topbar">
+
+                <div>
+                    <h2 class="fw-bold mb-1">Panel principal</h2>
+                    <p class="text-secondary mb-0">
+                        Resumen general de tu gimnasio.
+                    </p>
+                </div>
+
+                <div class="d-flex align-items-center gap-3">
+
+                    <div class="text-end">
+                        <strong id="usuarioCorreo">Cargando...</strong>
+                        <div class="text-secondary small" id="usuarioRol">
+                            Verificando cuenta...
+                        </div>
+                    </div>
+
+                    <button id="btnLogout" class="btn btn-outline-danger btn-sm">
+                        Cerrar sesión
+                    </button>
+
+                </div>
+
+            </header>
+
+            <!-- TARJETAS DE RESUMEN -->
+            
+<!-- TARJETAS DE RESUMEN -->
+            <section class="row g-3">
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <p>Clientes registrados</p>
+                        <h3 id="totalClientes">—</h3>
+                        <small class="text-secondary" id="detalleClientes">
+                            Consultando datos...
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <p>Membresías activas</p>
+                        <h3 id="totalMembresiasActivas">—</h3>
+                        <small class="text-secondary">
+                            Vigentes en la fecha actual
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <p>Accesos de hoy</p>
+                        <h3 id="totalAccesosHoy">—</h3>
+                        <small class="text-secondary">
+                            Intentos registrados hoy
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <p>Empleados registrados</p>
+                        <h3 id="totalEmpleados">—</h3>
+                        <small class="text-secondary">
+                            Personal de la organización
+                        </small>
+                    </div>
+                </div>
+
+                <div class="col-12 col-sm-6 col-xl-3">
+                    <div class="stat-card">
+                        <p>Membresías vencidas</p>
+                        <h3 id="totalMembresiasVencidas">—</h3>
+                        <small class="text-secondary">
+                            Requieren renovación
+                        </small>
+                    </div>
+                </div>
+
+            </section>
+
+
+            <!-- BIENVENIDA -->
+            <section class="dashboard-section">
+
+                <h4 class="fw-bold">¡Bienvenido a GymManager!</h4>
+
+                <p class="text-secondary">
+                    Desde este panel podrás administrar los clientes,
+                    membresías y accesos de tu gimnasio.
+                </p>
+
+                <div class="alert alert-primary mb-0">
+                    La plataforma se encuentra en desarrollo.
+                    Los módulos se habilitarán progresivamente.
+                </div>
+
+            </section>
+
+
+            <!-- ÚLTIMOS ACCESOS -->
+            <section class="dashboard-section">
+
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="fw-bold mb-1">Últimos accesos</h5>
+                        <p class="text-secondary small mb-0">
+                            Actividad reciente de las sucursales.
+                        </p>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button id="btnActualizarAccesos"
+                                class="btn btn-outline-primary btn-sm">
+                            Actualizar
+                        </button>
+
+                        <a href="accesos.html"
+                        class="btn btn-primary btn-sm">
+                            Ver todos
+                        </a>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead>
+                            <tr>
+                                <th>Fecha y hora</th>
+                                <th>Cliente / Identificador</th>
+                                <th>Sucursal</th>
+                                <th>Resultado</th>
+                                <th>Registrado por</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="tablaUltimosAccesos">
+                            <tr>
+                                <td colspan="5" class="text-center text-secondary">
+                                    Cargando accesos...
+                                </td>
+                            </tr>
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <p id="mensajeUltimosAccesos"
+                class="text-secondary small mb-0">
+                </p>
+
+            </section>
+
+
+            <!-- ESTADO DEL SISTEMA -->
+            <section class="dashboard-section">
+
+                <h5 class="fw-bold mb-3">Estado del sistema</h5>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <span>Servidor backend</span>
+                    <span class="badge text-bg-success">Conectado</span>
+                </div>
+
+                <hr>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <span>Base de datos PostgreSQL</span>
+                    <span class="badge text-bg-success">Configurada</span>
+                </div>
+
+                <hr>
+
+                <div class="d-flex justify-content-between align-items-center">
+                    <span>Autenticación</span>
+                    <span class="badge text-bg-success">Implementada</span>
+                </div>
+
+            </section>
+
+        </main>
+
+    </div>
+
+    <script src="js/auth.js"></script>
+
+
+<script>
+    document.addEventListener('DOMContentLoaded', async () => {
+
+        // Verificar sesión y mostrar datos del usuario
+        try {
+            const respuesta = await fetch('/api/auth/me');
+
+            if (!respuesta.ok) {
+                window.location.href = '/login.html';
+                return;
+            }
+
+            const datos = await respuesta.json();
+
+            document.getElementById('usuarioCorreo').textContent =
+                datos.usuario.correo;
+
+            document.getElementById('usuarioRol').textContent =
+                datos.usuario.roles.join(', ');
+
+        } catch (error) {
+            console.error('Error al verificar sesión:', error);
+            window.location.href = '/login.html';
+            return;
+        }
+
+        // Cargar resumen estadístico
+        async function cargarResumen() {
+            try {
+                const respuesta = await fetch('/api/dashboard/resumen');
+
+                if (!respuesta.ok) {
+                    throw new Error('No se pudo consultar el resumen.');
+                }
+
+                const datos = await respuesta.json();
+
+                document.getElementById('totalClientes').textContent =
+                    datos.clientesRegistrados;
+
+                document.getElementById('totalMembresiasActivas').textContent =
+                    datos.membresiasActivas;
+
+                document.getElementById('totalMembresiasVencidas').textContent =
+                    datos.membresiasVencidas;
+
+                document.getElementById('totalAccesosHoy').textContent =
+                    datos.accesosHoy;
+
+                document.getElementById('totalEmpleados').textContent =
+                    datos.empleadosRegistrados;
+
+                document.getElementById('detalleClientes').textContent =
+                    'Registrados en la organización';
+
+            } catch (error) {
+                console.error('Error al cargar el panel:', error);
+
+                document.getElementById('detalleClientes').textContent =
+                    'No se pudieron cargar los datos';
+
+                document.getElementById('totalClientes').textContent = '—';
+                document.getElementById('totalMembresiasActivas').textContent = '—';
+                document.getElementById('totalMembresiasVencidas').textContent = '—';
+                document.getElementById('totalAccesosHoy').textContent = '—';
+                document.getElementById('totalEmpleados').textContent = '—';
+            }
+        }
+
+
+        // Formatear fecha y hora del acceso
+        function formatearFechaHoraAcceso(fecha) {
+            if (!fecha) return 'Sin fecha';
+
+            const fechaAcceso = new Date(fecha);
+
+            if (Number.isNaN(fechaAcceso.getTime())) {
+                return 'Fecha inválida';
+            }
+
+            return fechaAcceso.toLocaleString('es-MX', {
+                dateStyle: 'short',
+                timeStyle: 'short'
+            });
+        }
+
+        // Evitar que los datos de la base se interpreten como HTML
+        function escaparHTML(valor) {
+            return String(valor ?? '')
+                .replaceAll('&', '&amp;')
+                .replaceAll('<', '&lt;')
+                .replaceAll('>', '&gt;')
+                .replaceAll('"', '&quot;')
+                .replaceAll("'", '&#039;');
+        }
+
+        // Cargar los accesos recientes
+        async function cargarUltimosAccesos() {
+            const tabla = document.getElementById('tablaUltimosAccesos');
+            const mensaje = document.getElementById('mensajeUltimosAccesos');
+
+            tabla.innerHTML = `
+                <tr>
+                    <td colspan="5" class="text-center text-secondary">
+                        Cargando accesos...
+                    </td>
+                </tr>
+            `;
+
+            mensaje.textContent = '';
+
+            try {
+                const respuesta = await fetch('/api/accesos');
+
+                if (!respuesta.ok) {
+                    throw new Error('No se pudieron consultar los accesos.');
+                }
+
+                const datos = await respuesta.json();
+
+                // El endpoint devuelve los registros en un arreglo
+                const accesos = Array.isArray(datos)
+                    ? datos
+                    : datos.accesos || [];
+
+                // Mostrar únicamente los 8 registros más recientes
+                const recientes = accesos.slice(0, 8);
+
+                if (recientes.length === 0) {
+                    tabla.innerHTML = `
+                        <tr>
+                            <td colspan="5" class="text-center text-secondary">
+                                No hay accesos registrados.
+                            </td>
+                        </tr>
+                    `;
+                    return;
+                }
+
+                tabla.innerHTML = recientes.map(acceso => {
+
+                    const nombreCliente =
+                        acceso.nombre_cliente ||
+                        acceso.identificador_presentado ||
+                        'No identificado';
+
+                    const nombreSucursal =
+                        acceso.nombre_sucursal || 'Sin sucursal';
+
+                    const empleado =
+                        acceso.nombre_empleado || 'Sistema / no identificado';
+
+                    const resultado = acceso.resultado;
+
+                    const claseResultado =
+                        resultado === 'PERMITIDO'
+                            ? 'text-bg-success'
+                            : 'text-bg-danger';
+
+                    const textoResultado =
+                        resultado === 'PERMITIDO'
+                            ? 'Permitido'
+                            : 'Rechazado';
+
+                    return `
+                        <tr>
+                            <td>
+                                ${escaparHTML(
+                                    formatearFechaHoraAcceso(acceso.fecha_hora)
+                                )}
+                            </td>
+
+                            <td>
+                                ${escaparHTML(nombreCliente)}
+                            </td>
+
+                            <td>
+                                ${escaparHTML(nombreSucursal)}
+                            </td>
+
+                            <td>
+                                <span class="badge ${claseResultado}">
+                                    ${textoResultado}
+                                </span>
+                            </td>
+
+                            <td>
+                                ${escaparHTML(empleado)}
+                            </td>
+                        </tr>
+                    `;
+                }).join('');
+
+                mensaje.textContent =
+                    `Mostrando ${recientes.length} de ${accesos.length} accesos disponibles.`;
+
+            } catch (error) {
+                console.error('Error al cargar últimos accesos:', error);
+
+                tabla.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="text-center text-danger">
+                            No fue posible cargar los accesos.
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        await cargarResumen();
+        await cargarUltimosAccesos();
+
+        // Avisar que los módulos aún no están implementados
+        document.querySelectorAll('.module-link').forEach(enlace => {
+            enlace.addEventListener('click', event => {
+                event.preventDefault();
+                alert('Este módulo todavía está en desarrollo.');
+            });
+        });
+
+    });
+
+    document.getElementById('btnActualizarAccesos')
+    .addEventListener('click', cargarUltimosAccesos);
+</script>
+
+
+</body>
+</html>

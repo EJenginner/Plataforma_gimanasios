@@ -65,7 +65,7 @@ app.get('/api', (req, res) => {
 });
 
 // Comprobar conexión con PostgreSQL
-app.get('/api/test-db', async (req, res) => {
+/*app.get('/api/test-db', async (req, res) => {
     try {
         const resultado = await pool.query(`
             SELECT
@@ -86,8 +86,8 @@ app.get('/api/test-db', async (req, res) => {
             mensaje: 'No se pudo conectar con PostgreSQL'
         });
     }
-});
-
+}); 
+*/
 // Comprobar sesión del usuario
 
  // Comprobar sesión y obtener permisos actuales del usuario

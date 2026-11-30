@@ -32,7 +32,7 @@
                 <a href="accesos.html">Control de accesos</a>
                 <a href="empleados.html">Empleados</a>
                 <a href="#" class="module-link">Inventario</a>
-                <a href="#" class="module-link">Reportes</a>
+                <a href="#reportes">Reportes</a>
                 <a href="#" class="module-link">Configuración</a>
             </nav>
 
@@ -198,6 +198,88 @@
                 </p>
 
             </section>
+
+
+<!-- REPORTES -->
+<section class="dashboard-section" id="reportes">
+
+    <div class="mb-3">
+        <h5 class="fw-bold mb-1">Reportes</h5>
+
+        <p class="text-secondary small mb-0">
+            Genera reportes de los intentos de acceso
+            registrados en tu organización.
+        </p>
+    </div>
+
+    <div class="card border-0 bg-light">
+        <div class="card-body">
+
+            <h6 class="fw-bold mb-3">
+                Reporte de accesos
+            </h6>
+
+            <div class="row g-3 align-items-end">
+
+                <div class="col-12 col-md-4">
+                    <label
+                        for="fechaReporteDesde"
+                        class="form-label"
+                    >
+                        Fecha inicial
+                    </label>
+
+                    <input
+                        type="date"
+                        id="fechaReporteDesde"
+                        class="form-control"
+                        required
+                    >
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <label
+                        for="fechaReporteHasta"
+                        class="form-label"
+                    >
+                        Fecha final
+                    </label>
+
+                    <input
+                        type="date"
+                        id="fechaReporteHasta"
+                        class="form-control"
+                        required
+                    >
+                </div>
+
+                <div class="col-12 col-md-4">
+                    <button
+                        type="button"
+                        id="btnGenerarReporteAccesos"
+                        class="btn btn-primary w-100"
+                    >
+                        Descargar PDF
+                    </button>
+                </div>
+
+            </div>
+
+            <p class="text-secondary small mt-3 mb-0">
+                El periodo del reporte no puede superar los 90 días.
+            </p>
+
+            <p
+                id="mensajeReporteAccesos"
+                class="small mt-3 mb-0"
+                role="status"
+            ></p>
+
+        </div>
+    </div>
+
+</section>
+
 
 
             <!-- ESTADO DEL SISTEMA -->
@@ -442,8 +524,158 @@
             }
         }
 
+
+        // Obtener fecha local en formato YYYY-MM-DD
+        function obtenerFechaLocal(fecha) {
+            const anio = fecha.getFullYear();
+            const mes = String(fecha.getMonth() + 1)
+                .padStart(2, '0');
+            const dia = String(fecha.getDate())
+                .padStart(2, '0');
+
+            return `${anio}-${mes}-${dia}`;
+        }
+
+
+        // Establecer fechas iniciales del reporte
+        const fechaHoy = new Date();
+
+        const fechaSemanaAnterior = new Date();
+        fechaSemanaAnterior.setDate(
+            fechaSemanaAnterior.getDate() - 7
+        );
+
+        document.getElementById('fechaReporteDesde').value =
+            obtenerFechaLocal(fechaSemanaAnterior);
+
+        document.getElementById('fechaReporteHasta').value =
+            obtenerFechaLocal(fechaHoy);
+
+
+        // Generar y descargar el reporte PDF
+        async function generarReporteAccesos() {
+            const fechaDesde =
+                document.getElementById('fechaReporteDesde').value;
+
+            const fechaHasta =
+                document.getElementById('fechaReporteHasta').value;
+
+            const boton =
+                document.getElementById('btnGenerarReporteAccesos');
+
+            const mensaje =
+                document.getElementById('mensajeReporteAccesos');
+
+            if (!fechaDesde || !fechaHasta) {
+                mensaje.className = 'small mt-3 mb-0 text-danger';
+                mensaje.textContent =
+                    'Selecciona ambas fechas para generar el reporte.';
+                return;
+            }
+
+            if (fechaDesde > fechaHasta) {
+                mensaje.className = 'small mt-3 mb-0 text-danger';
+                mensaje.textContent =
+                    'La fecha inicial no puede ser posterior a la fecha final.';
+                return;
+            }
+
+            const inicio = new Date(`${fechaDesde}T00:00:00`);
+            const fin = new Date(`${fechaHasta}T00:00:00`);
+
+            const diferenciaDias =
+                (fin - inicio) / (1000 * 60 * 60 * 24);
+
+            if (diferenciaDias > 90) {
+                mensaje.className = 'small mt-3 mb-0 text-danger';
+                mensaje.textContent =
+                    'El periodo del reporte no puede superar los 90 días.';
+                return;
+            }
+
+            boton.disabled = true;
+            boton.textContent = 'Generando PDF...';
+
+            mensaje.className = 'small mt-3 mb-0 text-secondary';
+            mensaje.textContent =
+                'Preparando el reporte, espera un momento...';
+
+            try {
+                const parametros = new URLSearchParams({
+                    fecha_desde: fechaDesde,
+                    fecha_hasta: fechaHasta
+                });
+
+                const respuesta = await fetch(
+                    `/api/accesos/reporte/pdf?${parametros.toString()}`
+                );
+
+                if (!respuesta.ok) {
+                    let datosError = {};
+
+                    try {
+                        datosError = await respuesta.json();
+                    } catch {
+                        // La respuesta no contiene JSON.
+                    }
+
+                    throw new Error(
+                        datosError.mensaje ||
+                        'No fue posible generar el reporte.'
+                    );
+                }
+
+                const archivo = await respuesta.blob();
+
+                const urlArchivo =
+                    URL.createObjectURL(archivo);
+
+                const enlace = document.createElement('a');
+
+                enlace.href = urlArchivo;
+                enlace.download =
+                    `reporte-accesos-${fechaDesde}-${fechaHasta}.pdf`;
+
+                document.body.appendChild(enlace);
+                enlace.click();
+                enlace.remove();
+
+                URL.revokeObjectURL(urlArchivo);
+
+                mensaje.className = 'small mt-3 mb-0 text-success';
+                mensaje.textContent =
+                    'El reporte PDF se generó correctamente.';
+
+            } catch (error) {
+                console.error(
+                    'Error al generar reporte de accesos:',
+                    error
+                );
+
+                mensaje.className = 'small mt-3 mb-0 text-danger';
+                mensaje.textContent =
+                    error.message ||
+                    'Ocurrió un error al generar el reporte.';
+
+            } finally {
+                boton.disabled = false;
+                boton.textContent = 'Descargar PDF';
+            }
+        }
+
+
+        // Evento del botón de descarga
+        document
+            .getElementById('btnGenerarReporteAccesos')
+            .addEventListener('click', generarReporteAccesos);
+
+
         await cargarResumen();
         await cargarUltimosAccesos();
+
+        document
+            .getElementById('btnActualizarAccesos')
+            .addEventListener('click', cargarUltimosAccesos);
 
         // Avisar que los módulos aún no están implementados
         document.querySelectorAll('.module-link').forEach(enlace => {
@@ -455,8 +687,7 @@
 
     });
 
-    document.getElementById('btnActualizarAccesos')
-    .addEventListener('click', cargarUltimosAccesos);
+    
 </script>
 
 

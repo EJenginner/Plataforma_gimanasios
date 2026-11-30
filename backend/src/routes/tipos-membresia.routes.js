@@ -153,7 +153,7 @@ router.get(
 
 router.get(
     '/sucursales',
-    verificarPermiso('TIPOS_MEMBRESIA_GESTIONAR'),
+    verificarPermiso('TIPOS_MEMBRESIA_VER'),
     async (req, res) => {
     try {
         const idOrganizacion = req.usuario.id_organizacion;

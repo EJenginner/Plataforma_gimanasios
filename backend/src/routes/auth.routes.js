@@ -20,7 +20,12 @@ router.post('/login', async (req, res) => {
         const { correo, contrasena } = req.body;
 
         // Validar que se recibieron los datos
-        if (!correo || !contrasena) {
+       if (
+            typeof correo !== 'string' ||
+            typeof contrasena !== 'string' ||
+            !correo.trim() ||
+            !contrasena
+        ) {
             return res.status(400).json({
                 mensaje: 'Debes proporcionar correo y contraseña.'
             });

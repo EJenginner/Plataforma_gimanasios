@@ -3,6 +3,7 @@ const express = require('express');
 const router = express.Router();
 
 const pool = require('../config/database');
+const PDFDocument = require('pdfkit');
 const {
     verificarAutenticacion
 } = require('../middlewares/auth.middleware');
@@ -15,6 +16,397 @@ const {
 //router.use(verificarAutenticacion, verificarRol('ADMIN'));
 // Todas las rutas requieren una sesión autenticada.
 router.use(verificarAutenticacion);
+
+
+/* =====================================================
+   GET /api/accesos/reporte/pdf
+   Generar reporte PDF del historial de accesos.
+   ===================================================== */
+
+router.get(
+    '/reporte/pdf',
+    verificarPermiso('ACCESOS_VER'),
+    async (req, res) => {
+        const { fecha_desde, fecha_hasta } = req.query;
+
+        // Validar que la fecha tenga formato YYYY-MM-DD
+        function esFechaValida(fecha) {
+            if (typeof fecha !== 'string') {
+                return false;
+            }
+
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+                return false;
+            }
+
+            const [anio, mes, dia] = fecha.split('-').map(Number);
+
+            const fechaUTC = new Date(
+                Date.UTC(anio, mes - 1, dia)
+            );
+
+            return (
+                fechaUTC.getUTCFullYear() === anio &&
+                fechaUTC.getUTCMonth() === mes - 1 &&
+                fechaUTC.getUTCDate() === dia
+            );
+        }
+
+        if (
+            !esFechaValida(fecha_desde) ||
+            !esFechaValida(fecha_hasta)
+        ) {
+            return res.status(400).json({
+                mensaje: 'Debes proporcionar fechas válidas.'
+            });
+        }
+
+        if (fecha_desde > fecha_hasta) {
+            return res.status(400).json({
+                mensaje: 'La fecha inicial no puede ser posterior a la fecha final.'
+            });
+        }
+
+        // Calcular la diferencia entre fechas.
+        const inicio = new Date(`${fecha_desde}T00:00:00Z`);
+        const fin = new Date(`${fecha_hasta}T00:00:00Z`);
+
+        const diferenciaDias =
+            (fin - inicio) / (1000 * 60 * 60 * 24);
+
+        if (diferenciaDias > 90) {
+            return res.status(400).json({
+                mensaje: 'El periodo del reporte no puede superar los 90 días.'
+            });
+        }
+
+        try {
+            const idOrganizacion =
+                req.usuario.id_organizacion;
+
+            // Consultar los accesos de la organización.
+            // Se incluye todo el día de la fecha final.
+            const resultado = await pool.query(
+                `SELECT
+                    a.id_acceso,
+                    a.fecha_hora,
+                    a.resultado,
+                    a.identificador_presentado,
+                    a.motivo_rechazo,
+                    CONCAT_WS(' ', c.nombre, c.apellidos)
+                        AS nombre_cliente,
+                    s.nombre AS nombre_sucursal,
+                    CONCAT_WS(' ', e.nombre, e.apellidos)
+                        AS nombre_empleado
+                 FROM acceso a
+                 INNER JOIN sucursal s
+                     ON s.id_sucursal = a.id_sucursal
+                    AND s.id_organizacion = $1
+                 LEFT JOIN cliente c
+                     ON c.id_cliente = a.id_cliente
+                    AND c.id_organizacion = $1
+                 LEFT JOIN usuario u
+                     ON u.id_usuario = a.id_usuario
+                    AND u.id_organizacion = $1
+                 LEFT JOIN empleado e
+                     ON e.id_usuario = u.id_usuario
+                 WHERE a.fecha_hora >= $2::date
+                   AND a.fecha_hora < (
+                       $3::date + INTERVAL '1 day'
+                   )
+                 ORDER BY
+                    a.fecha_hora DESC,
+                    a.id_acceso DESC
+                 LIMIT 5001`,
+                [
+                    idOrganizacion,
+                    fecha_desde,
+                    fecha_hasta
+                ]
+            );
+
+            // Evitar generar un PDF demasiado grande.
+            if (resultado.rows.length > 5000) {
+                return res.status(413).json({
+                    mensaje: 'El reporte contiene demasiados registros. Reduce el periodo seleccionado.'
+                });
+            }
+
+            const accesos = resultado.rows;
+
+            const total = accesos.length;
+
+            const permitidos = accesos.filter(
+                acceso => acceso.resultado === 'PERMITIDO'
+            ).length;
+
+            const rechazados = accesos.filter(
+                acceso => acceso.resultado === 'RECHAZADO'
+            ).length;
+
+            // Preparar el documento PDF.
+            const doc = new PDFDocument({
+                size: 'LETTER',
+                layout: 'landscape',
+                margins: {
+                    top: 35,
+                    bottom: 35,
+                    left: 35,
+                    right: 35
+                },
+                bufferPages: false
+            });
+
+            const nombreArchivo =
+                `reporte-accesos-${fecha_desde}-${fecha_hasta}.pdf`;
+
+            res.setHeader(
+                'Content-Type',
+                'application/pdf'
+            );
+
+            res.setHeader(
+                'Content-Disposition',
+                `attachment; filename="${nombreArchivo}"`
+            );
+
+            doc.pipe(res);
+
+            const anchoPagina = doc.page.width;
+            const altoPagina = doc.page.height;
+            const margen = 35;
+
+            const anchoUtil =
+                anchoPagina - margen * 2;
+
+            let y = margen;
+
+            // Función para limitar texto y evitar
+            // que una celda se extienda demasiado.
+            function limitarTexto(texto, maximo = 45) {
+                if (!texto) {
+                    return '—';
+                }
+
+                texto = String(texto);
+
+                if (texto.length > maximo) {
+                    return texto.substring(0, maximo - 3) + '...';
+                }
+
+                return texto;
+            }
+
+            // Encabezado del reporte.
+            doc
+                .font('Helvetica-Bold')
+                .fontSize(18)
+                .text('GymManager', margen, y);
+
+            y += 25;
+
+            doc
+                .font('Helvetica-Bold')
+                .fontSize(13)
+                .text('Reporte de accesos', margen, y);
+
+            y += 20;
+
+            doc
+                .font('Helvetica')
+                .fontSize(9)
+                .text(
+                    `Periodo: ${fecha_desde} al ${fecha_hasta}`,
+                    margen,
+                    y
+                );
+
+            y += 18;
+
+            // Resumen.
+            doc
+                .font('Helvetica-Bold')
+                .fontSize(10)
+                .text(`Total de accesos: ${total}`, margen, y);
+
+            doc
+                .font('Helvetica')
+                .text(
+                    `Permitidos: ${permitidos}    Rechazados: ${rechazados}`,
+                    margen + 190,
+                    y
+                );
+
+            y += 25;
+
+            // Columnas de la tabla.
+            const columnas = [
+                { titulo: 'Fecha y hora', ancho: 105 },
+                { titulo: 'Cliente / identificador', ancho: 165 },
+                { titulo: 'Sucursal', ancho: 105 },
+                { titulo: 'Empleado', ancho: 115 },
+                { titulo: 'Resultado', ancho: 75 },
+                { titulo: 'Motivo', ancho: 157 }
+            ];
+
+            // Ajustar la última columna para que
+            // la tabla ocupe el ancho disponible.
+            const sumaAnchos = columnas.reduce(
+                (suma, columna) => suma + columna.ancho,
+                0
+            );
+
+            columnas[columnas.length - 1].ancho +=
+                anchoUtil - sumaAnchos;
+
+            const alturaFila = 28;
+
+            function dibujarEncabezadoTabla() {
+                let x = margen;
+
+                doc
+                    .font('Helvetica-Bold')
+                    .fontSize(8);
+
+                columnas.forEach(columna => {
+                    doc.text(
+                        columna.titulo,
+                        x,
+                        y,
+                        {
+                            width: columna.ancho - 5,
+                            height: 18
+                        }
+                    );
+
+                    x += columna.ancho;
+                });
+
+                y += 17;
+
+                doc
+                    .moveTo(margen, y)
+                    .lineTo(anchoPagina - margen, y)
+                    .stroke();
+
+                y += 5;
+            }
+
+            dibujarEncabezadoTabla();
+
+            // Dibujar filas.
+            accesos.forEach(acceso => {
+                // Crear una nueva página si no hay espacio.
+                if (
+                    y + alturaFila >
+                    altoPagina - margen
+                ) {
+                    doc.addPage({
+                        size: 'LETTER',
+                        layout: 'landscape',
+                        margins: {
+                            top: 35,
+                            bottom: 35,
+                            left: 35,
+                            right: 35
+                        }
+                    });
+
+                    y = margen;
+
+                    dibujarEncabezadoTabla();
+                }
+
+                const fecha = acceso.fecha_hora
+                    ? new Date(acceso.fecha_hora)
+                        .toLocaleString('es-MX', {
+                            timeZone: 'America/Merida',
+                            year: 'numeric',
+                            month: '2-digit',
+                            day: '2-digit',
+                            hour: '2-digit',
+                            minute: '2-digit',
+                            hour12: false
+                        })
+                    : '—';
+
+                const cliente =
+                    acceso.nombre_cliente ||
+                    acceso.identificador_presentado ||
+                    'Cliente desconocido';
+
+                const fila = [
+                    limitarTexto(fecha, 25),
+                    limitarTexto(cliente, 35),
+                    limitarTexto(acceso.nombre_sucursal, 25),
+                    limitarTexto(acceso.nombre_empleado, 25),
+                    limitarTexto(acceso.resultado, 15),
+                    limitarTexto(acceso.motivo_rechazo, 35)
+                ];
+
+                let x = margen;
+
+                doc
+                    .font('Helvetica')
+                    .fontSize(7);
+
+                fila.forEach((texto, indice) => {
+                    doc.text(
+                        texto,
+                        x,
+                        y,
+                        {
+                            width: columnas[indice].ancho - 5,
+                            height: alturaFila - 4
+                        }
+                    );
+
+                    x += columnas[indice].ancho;
+                });
+
+                y += alturaFila;
+
+                doc
+                    .moveTo(margen, y)
+                    .lineTo(anchoPagina - margen, y)
+                    .strokeColor('#DDDDDD')
+                    .stroke();
+
+                doc.strokeColor('#000000');
+
+                y += 4;
+            });
+
+            // Mensaje cuando no hay registros.
+            if (total === 0) {
+                doc
+                    .font('Helvetica')
+                    .fontSize(10)
+                    .text(
+                        'No se encontraron accesos en el periodo seleccionado.',
+                        margen,
+                        y
+                    );
+            }
+
+            doc.end();
+
+        } catch (error) {
+            console.error(
+                'Error al generar reporte PDF de accesos:',
+                error
+            );
+
+            if (!res.headersSent) {
+                res.status(500).json({
+                    mensaje: 'No fue posible generar el reporte PDF.'
+                });
+            } else {
+                res.destroy(error);
+            }
+        }
+    }
+);
 
 // =====================================================
 // GET /api/accesos/sucursales
@@ -124,6 +516,7 @@ router.post(
                          FROM membresia m
                          INNER JOIN tipo_membresia tm
                              ON tm.id_tipo_membresia = m.id_tipo_membresia
+                            AND tm.id_organizacion = $2
                          WHERE m.id_cliente = $1
                            AND m.estado = 'ACTIVA'
                            AND m.fecha_inicio <= CURRENT_DATE
@@ -226,10 +619,13 @@ router.get(
              FROM acceso a
              INNER JOIN sucursal s
                  ON s.id_sucursal = a.id_sucursal
+                AND s.id_organizacion = $1
              LEFT JOIN cliente c
                  ON c.id_cliente = a.id_cliente
+                AND c.id_organizacion = $1
              LEFT JOIN usuario u
                  ON u.id_usuario = a.id_usuario
+                AND u.id_organizacion = $1
              LEFT JOIN empleado e
                  ON e.id_usuario = u.id_usuario
              WHERE s.id_organizacion = $1

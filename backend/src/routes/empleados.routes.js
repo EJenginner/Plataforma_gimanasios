@@ -65,6 +65,7 @@ router.get('/', verificarPermiso('EMPLEADOS_VER'), async (req, res) => {
                         FROM empleado_sucursal es
                         INNER JOIN sucursal s
                             ON s.id_sucursal = es.id_sucursal
+                           AND s.id_organizacion = e.id_organizacion
                         WHERE es.id_empleado = e.id_empleado
                           AND es.estado = 'ACTIVA'
                     ),
@@ -74,6 +75,7 @@ router.get('/', verificarPermiso('EMPLEADOS_VER'), async (req, res) => {
             FROM empleado e
             INNER JOIN usuario u
                 ON u.id_usuario = e.id_usuario
+               AND u.id_organizacion = e.id_organizacion
 
             WHERE e.id_organizacion = $1
 
@@ -130,6 +132,7 @@ router.get('/:id', verificarPermiso('EMPLEADOS_VER'), async (req, res) => {
                         FROM empleado_sucursal es
                         INNER JOIN sucursal s
                             ON s.id_sucursal = es.id_sucursal
+                           AND s.id_organizacion = e.organizacion
                         WHERE es.id_empleado = e.id_empleado
                           AND es.estado = 'ACTIVA'
                     ),
@@ -139,6 +142,7 @@ router.get('/:id', verificarPermiso('EMPLEADOS_VER'), async (req, res) => {
             FROM empleado e
             INNER JOIN usuario u
                 ON u.id_usuario = e.id_usuario
+               AND u.id_organizacion = e.id_organizacion
 
             WHERE e.id_empleado = $1
               AND e.id_organizacion = $2
@@ -182,35 +186,34 @@ router.post('/', verificarPermiso('EMPLEADOS_GESTIONAR'), async (req, res) => {
 
     // Validaciones básicas
     if (
-        !nombre ||
-        !apellidos ||
-        !correo ||
-        !contrasena ||
-        !Array.isArray(sucursales) ||
-        sucursales.length === 0
-    ) {
-        return res.status(400).json({
-            mensaje: 'Completa los datos del empleado y selecciona al menos una sucursal.'
-        });
-    }
+    typeof nombre !== 'string' ||
+    typeof apellidos !== 'string' ||
+    typeof correo !== 'string' ||
+    typeof contrasena !== 'string' ||
+    !Array.isArray(sucursales) ||
+    sucursales.length === 0
+) {
+    return res.status(400).json({
+        mensaje: 'Completa los datos del empleado y selecciona al menos una sucursal.'
+    });
+}
 
-    const nombreLimpio = String(nombre).trim();
-    const apellidosLimpios = String(apellidos).trim();
-    const correoLimpio = String(correo).trim().toLowerCase();
-    const contrasenaLimpia = String(contrasena);
+const nombreLimpio = nombre.trim();
+const apellidosLimpios = apellidos.trim();
+const correoLimpio = correo.trim().toLowerCase();
+const contrasenaLimpia = contrasena;
 
-    if (!nombreLimpio || !apellidosLimpios) {
-        return res.status(400).json({
-            mensaje: 'El nombre y los apellidos son obligatorios.'
-        });
-    }
+if (!nombreLimpio || !apellidosLimpios || !correoLimpio) {
+    return res.status(400).json({
+        mensaje: 'El nombre, los apellidos y el correo son obligatorios.'
+    });
+}
 
-    if (contrasenaLimpia.length < 8) {
-        return res.status(400).json({
-            mensaje: 'La contraseña debe tener al menos 8 caracteres.'
-        });
-    }
-
+if (contrasenaLimpia.length < 8) {
+    return res.status(400).json({
+        mensaje: 'La contraseña debe tener al menos 8 caracteres.'
+    });
+}
     // Normalizar sucursales y eliminar duplicados
     const idsSucursales = [...new Set(
         sucursales.map(Number)
@@ -420,11 +423,14 @@ router.patch('/:id/estado', verificarPermiso('EMPLEADOS_GESTIONAR'), async (req,
         await conexion.query('BEGIN');
 
         const empleado = await conexion.query(
-            `SELECT id_usuario
-             FROM empleado
-             WHERE id_empleado = $1
-               AND id_organizacion = $2
-             FOR UPDATE`,
+            `SELECT e.id_usuario
+             FROM empleado e
+            INNER JOIN usuario u
+                ON u.id_usuario = e.id_usuario
+               AND u.id_organizacion = e.id_organizacion
+            WHERE e.id_empleado = $1
+              AND e.id_organizacion = $2
+            FOR UPDATE OF e`,
             [idEmpleado, req.usuario.id_organizacion]
         );
 
@@ -441,7 +447,7 @@ router.patch('/:id/estado', verificarPermiso('EMPLEADOS_GESTIONAR'), async (req,
 
         // Evitar que el usuario desactive su propia cuenta
         if (
-            idUsuario === req.usuario.id_usuario &&
+            Number(idUsuario) === Number(req.usuario.id_usuario) &&
             estado_laboral === 'INACTIVO'
         ) {
             await conexion.query('ROLLBACK');

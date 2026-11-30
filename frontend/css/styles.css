@@ -14,98 +14,314 @@ body {
     color: #1e293b;
 }
 
+
 /* =================================
-   INICIO DE SESION
+   INICIO DE SESIÓN | GYMMANAGER
 ================================= */
 
 .login-body {
     min-height: 100vh;
-    background: linear-gradient(135deg, #101b35, #233c64);
+    background:
+        radial-gradient(
+            circle at 15% 20%,
+            rgba(37, 99, 235, 0.22),
+            transparent 35%
+        ),
+        radial-gradient(
+            circle at 85% 80%,
+            rgba(14, 165, 233, 0.14),
+            transparent 35%
+        ),
+        linear-gradient(135deg, #0b1224, #142442 55%, #1e3a5f);
+
     display: flex;
     justify-content: center;
     align-items: center;
-    padding: 20px;
+
+    padding: 24px;
+    position: relative;
+    overflow: hidden;
 }
+
+/* Decoración de fondo */
+
+.login-body::before,
+.login-body::after {
+    content: "";
+    position: absolute;
+    border-radius: 50%;
+    pointer-events: none;
+    filter: blur(2px);
+}
+
+.login-body::before {
+    width: 300px;
+    height: 300px;
+    border: 1px solid rgba(255, 255, 255, 0.07);
+    top: -120px;
+    right: -80px;
+}
+
+.login-body::after {
+    width: 420px;
+    height: 420px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    bottom: -220px;
+    left: -150px;
+}
+
+/* Contenedor */
 
 .login-container {
     width: 100%;
-    max-width: 440px;
+    max-width: 430px;
+    position: relative;
+    z-index: 1;
 }
 
+/* Tarjeta */
+
 .login-card {
-    background: #ffffff;
-    padding: 40px;
-    border-radius: 18px;
-    box-shadow: 0 15px 45px rgba(0, 0, 0, 0.2);
+    background: rgba(255, 255, 255, 0.98);
+
+    padding: 42px;
+    border-radius: 22px;
+
+    border: 1px solid rgba(255, 255, 255, 0.35);
+
+    box-shadow:
+        0 25px 70px rgba(0, 0, 0, 0.30),
+        0 4px 12px rgba(0, 0, 0, 0.08);
+
+    animation: loginAppear 0.55s ease-out;
 }
+
+/* Marca */
 
 .brand {
     text-align: center;
-    margin-bottom: 35px;
+    margin-bottom: 32px;
 }
 
 .brand-icon {
-    width: 55px;
-    height: 55px;
-    background: #2563eb;
+    width: 62px;
+    height: 62px;
+
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
     color: white;
-    font-size: 28px;
-    font-weight: bold;
-    border-radius: 14px;
+
+    font-size: 30px;
+    font-weight: 800;
+
+    border-radius: 18px;
+
     display: flex;
     justify-content: center;
     align-items: center;
-    margin: 0 auto 12px;
+
+    margin: 0 auto 16px;
+
+    box-shadow:
+        0 8px 20px rgba(37, 99, 235, 0.28);
 }
 
 .brand h1 {
-    font-size: 25px;
-    font-weight: bold;
-    margin-bottom: 5px;
+    font-size: 27px;
+    font-weight: 800;
+    letter-spacing: -0.7px;
+
+    color: #172033;
+
+    margin-bottom: 6px;
 }
 
 .brand p,
 .login-heading p {
-    color: #64748b;
+    color: #718096;
     font-size: 14px;
+    line-height: 1.6;
 }
 
+/* Encabezado */
+
 .login-heading {
-    margin-bottom: 25px;
+    margin-bottom: 26px;
 }
 
 .login-heading h2 {
-    font-size: 23px;
-    font-weight: bold;
+    font-size: 24px;
+    font-weight: 750;
+    letter-spacing: -0.5px;
+
+    color: #172033;
+
+    margin-bottom: 8px;
 }
 
+/* Formulario */
+
 .form-label {
-    font-weight: 600;
-    font-size: 14px;
+    font-weight: 650;
+    font-size: 13px;
+    color: #334155;
+
+    margin-bottom: 8px;
 }
 
 .form-control {
-    padding: 12px;
-    border-radius: 9px;
+    padding: 13px 14px;
+
+    border-radius: 11px;
+    border: 1px solid #dbe2ec;
+
+    background-color: #f8fafc;
+
+    color: #172033;
+    font-size: 14px;
+
+    transition:
+        border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background-color 0.2s ease;
 }
 
+.form-control:hover {
+    border-color: #b8c5d8;
+}
+
+.form-control:focus {
+    background-color: #ffffff;
+
+    border-color: #3b82f6;
+
+    box-shadow:
+        0 0 0 4px rgba(59, 130, 246, 0.13);
+
+    outline: none;
+}
+
+.form-control::placeholder {
+    color: #a0aec0;
+}
+
+/* Botón */
+
 .login-button {
-    padding: 12px;
-    background: #2563eb;
+    width: 100%;
+    padding: 13px 16px;
+
+    background: linear-gradient(135deg, #2563eb, #1d4ed8);
     border: none;
-    border-radius: 9px;
-    font-weight: bold;
+    border-radius: 11px;
+
+    color: #ffffff;
+    font-size: 14px;
+    font-weight: 700;
+
+    letter-spacing: 0.2px;
+
+    box-shadow:
+        0 6px 16px rgba(37, 99, 235, 0.20);
+
+    transition:
+        transform 0.2s ease,
+        box-shadow 0.2s ease,
+        background 0.2s ease;
 }
 
 .login-button:hover {
-    background: #1d4ed8;
+    background: linear-gradient(135deg, #1d4ed8, #1e40af);
+
+    transform: translateY(-1px);
+
+    box-shadow:
+        0 9px 22px rgba(37, 99, 235, 0.28);
 }
+
+.login-button:active {
+    transform: translateY(0);
+}
+
+.login-button:focus-visible {
+    outline: 3px solid rgba(59, 130, 246, 0.35);
+    outline-offset: 3px;
+}
+
+/* Mensajes de validación */
+
+.login-card .alert {
+    border-radius: 10px;
+    font-size: 13px;
+}
+
+/* Pie */
 
 .login-footer {
     text-align: center;
-    margin-top: 30px;
+    margin-top: 28px;
+
     color: #94a3b8;
     font-size: 12px;
+    line-height: 1.6;
+}
+
+/* Animación */
+
+@keyframes loginAppear {
+    from {
+        opacity: 0;
+        transform: translateY(12px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Adaptación a móviles */
+
+@media (max-width: 480px) {
+    .login-body {
+        padding: 16px;
+    }
+
+    .login-card {
+        padding: 30px 24px;
+        border-radius: 18px;
+    }
+
+    .brand {
+        margin-bottom: 28px;
+    }
+
+    .brand-icon {
+        width: 56px;
+        height: 56px;
+        font-size: 27px;
+        border-radius: 16px;
+    }
+
+    .brand h1 {
+        font-size: 25px;
+    }
+
+    .login-heading h2 {
+        font-size: 22px;
+    }
+}
+
+/* Accesibilidad: reducir animaciones */
+
+@media (prefers-reduced-motion: reduce) {
+    .login-card {
+        animation: none;
+    }
+
+    .login-button,
+    .form-control {
+        transition: none;
+    }
 }
 
 /* =================================

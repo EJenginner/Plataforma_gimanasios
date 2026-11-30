@@ -67,8 +67,10 @@ router.get(
                 ON c.id_cliente = m.id_cliente
              INNER JOIN tipo_membresia tm
                 ON tm.id_tipo_membresia = m.id_tipo_membresia
+                AND tm.id_organizacion = $1
              INNER JOIN sucursal s
                 ON s.id_sucursal = m.id_sucursal_venta
+                AND s.id_organizacion = $1
              WHERE c.id_organizacion = $1
              ORDER BY m.id_membresia DESC`,
             [idOrganizacion]
@@ -242,8 +244,10 @@ router.get(
                 ON c.id_cliente = m.id_cliente
              INNER JOIN tipo_membresia tm
                 ON tm.id_tipo_membresia = m.id_tipo_membresia
+                AND tm.id_organizacion = $2
              INNER JOIN sucursal s
                 ON s.id_sucursal = m.id_sucursal_venta
+                AND s.id_organizacion = $2
              WHERE m.id_cliente = $1
                AND c.id_organizacion = $2
              ORDER BY m.fecha_inicio DESC, m.id_membresia DESC`,
@@ -292,8 +296,10 @@ router.get(
                 ON c.id_cliente = m.id_cliente
              INNER JOIN tipo_membresia tm
                 ON tm.id_tipo_membresia = m.id_tipo_membresia
+                AND tm.id_organizacion = $2
              INNER JOIN sucursal s
                 ON s.id_sucursal = m.id_sucursal_venta
+                AND s.id_organizacion = $2
              WHERE m.id_membresia = $1
                AND c.id_organizacion = $2`,
             [idMembresia, idOrganizacion]
@@ -429,10 +435,16 @@ router.post(
                     CURRENT_DATE
                 )
              ) AS fecha_inicio
-             FROM membresia
-             WHERE id_cliente = $1
-               AND estado <> 'CANCELADA'`,
-            [idCliente]
+             FROM membresia m
+             WHERE m.id_cliente = $1
+               AND m.estado <> 'CANCELADA'
+               AND EXISTS (
+                   SELECT 1
+                   FROM cliente c
+                   WHERE c.id_cliente = m.id_cliente
+                     AND c.id_organizacion = $2
+                )`,
+            [idCliente, idOrganizacion]
         );
 
         const fechaInicio = fecha.rows[0].fecha_inicio;
